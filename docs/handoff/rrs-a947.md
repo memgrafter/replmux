@@ -1,11 +1,12 @@
 # Runtime setup and CLI clarification
 
-Status: Implemented on `fix/runtime-setup`; compiled verification pending approval.
+Status: Implemented and verified on `fix/runtime-setup`; not merged or installed.
 
 ## Scope
 
 User approved a worktree fix after discussing the confusing HTTP-only runtime
-commands and optional local broker. No build or installation was approved.
+commands and optional local broker, then approved builds and verification.
+Installation and merging have not been done.
 
 - `replmux setup [--base-python PATH] [--recreate]` embeds a portable Python
   provisioning helper and the worker in the binary.
@@ -25,20 +26,32 @@ commands and optional local broker. No build or installation was approved.
 
 ## Verification
 
-Passed: eight Python provisioning tests with mocked subprocesses, Python AST
+Passed: all 22 Rust unit/integration tests, eight mocked Python provisioning
+tests, and the opt-in live CLI setup test on macOS arm64. Also passed Python AST
 parsing, shell syntax, Rust parser checks via rustfmt output (without editing),
-and git diff whitespace checks. No downloads or changes to live kernels.
+and git diff whitespace checks.
 
-Not run: Cargo build/tests, live CLI setup, installation, broker restart, actual
-wheel installation or platform matrix. Rust formatting check also flags existing
-formatting outside this patch; unrelated code was not reformatted.
+The first Cargo run exposed an existing kernelspec test fixture hardcoding a
+missing repo-local venv. Both fixture paths now share the same Python selector;
+rerunning the whole suite passed using the existing dedicated pyzmq environment
+on PATH, without creating a repo-local venv.
 
-## Next checks (require approval before compiling)
+Live verification downloaded and installed the pinned pyzmq wheel into an
+isolated temporary HOME. Checked default setup and idempotence, recreation
+without interrupting an existing kernel or deleting its interpreter, persistent
+state through local/socket/auto transports, managed worker launch through the
+broker, explicit interpreter override, broken default errors without blocking
+list/delete, deprecated runtime warning, hidden top-level runtime help, and no
+service installation. The fixture cleaned up its kernels and broker.
 
-Run the Rust unit and integration tests, then smoke-test setup in an isolated
-HOME using a supported Python. Verify a persistent variable through local and
-broker paths, explicit interpreter overrides, setup recreation, runtime warning
-and hidden help, and listing/deleting with a broken managed interpreter.
+Commands:
+- `PATH="$HOME/.local/share/replmux-venv/bin:$PATH" cargo test --manifest-path cli/Cargo.toml --locked`
+- `python3 -m unittest discover -s cli/tests -p test_runtime_setup.py -v`
+- `REPLMUX_TEST_BINARY="$PWD/cli/target/debug/replmux" REPLMUX_TEST_BASE_PYTHON="$HOME/.local/share/replmux-venv/bin/python" python3 -m unittest discover -s cli/tests -p test_cli_setup_live.py -v`
+
+Not tested: Linux/Windows, other Python versions, offline setup, or a platform
+matrix. Rust formatting check flags existing formatting outside this patch;
+unrelated code was not reformatted.
 
 No changes were merged, pushed, or installed. Existing untracked files in the
 main checkout belong to other work and were left alone.

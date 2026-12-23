@@ -6,15 +6,18 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use replmux_runtime_cli::jupyter::{JupyterClient, JupyterConnection};
 
-fn command(kernel_dir: &PathBuf) -> Command {
-    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let repository = manifest_dir.parent().unwrap();
-    let python = manifest_dir.join("tests/.venv/bin/python");
-    let python = if python.exists() {
+fn test_python() -> PathBuf {
+    let python = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/.venv/bin/python");
+    if python.exists() {
         python
     } else {
         PathBuf::from("python3")
-    };
+    }
+}
+
+fn command(kernel_dir: &PathBuf) -> Command {
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let python = test_python();
     let mut command = Command::new(env!("CARGO_BIN_EXE_replmux"));
     command
         .arg("--kernel-dir")
@@ -183,7 +186,7 @@ fn launches_kernelspec_and_attaches_standard_connection() {
     fs::create_dir_all(&kernel_dir).unwrap();
 
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let python = manifest_dir.join("tests/.venv/bin/python");
+    let python = test_python();
     let kernel_script = manifest_dir.join("assets/python_minimal_kernel.py");
     let launcher = "import os,runpy,sys; os.environ['KERNEL_CONNECTION_FILE']=sys.argv[1]; runpy.run_path(sys.argv[2],run_name='__main__')";
     let spec_path = kernel_dir.join("kernel.json");

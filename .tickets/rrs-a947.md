@@ -1,7 +1,7 @@
 ---
 id: rrs-a947
-status: in_progress
-open: true
+status: closed
+open: false
 deps: []
 links: []
 created: 2026-12-23T15:17:37Z
@@ -18,3 +18,7 @@ Provision a dedicated default Python venv explicitly, select it consistently, de
 **2026-12-23T15:26:14Z**
 
 Implemented explicit venv setup with pinned pyzmq, atomic default selection, locked provisioning and non-mutating recreation; optional broker service installation removed from setup. Deprecated HTTP-only runtime commands are hidden and warn; kernel dispatch is unchanged. Eight mocked provisioning tests, Python syntax, shell syntax, Rust parsing, and diff whitespace checks passed. Cargo tests/build and live CLI checks await user build approval; nothing installed or merged. Handoff: docs/handoff/rrs-a947.md.
+
+**2026-12-23T15:30:55Z**
+
+User approved builds. All 22 Rust tests and eight mocked provisioning tests pass. Added and passed an opt-in live CLI test: actual pinned-wheel installation in isolated HOME, idempotent setup, recreation preserving a running worker, local/socket/auto state sharing, broker-created managed worker, override, broken-default list/delete, runtime warning/help, and no services. Fixed existing kernelspec fixture hardcoding missing tests/.venv. No installation, merge, push, or changes to existing kernels/broker. Platform verification: macOS arm64 only.
