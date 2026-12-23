@@ -26,3 +26,7 @@ User approved builds. All 22 Rust tests and eight mocked provisioning tests pass
 **2026-12-23T15:37:01Z**
 
 User correction: HTTP remains supported. Removed runtime hiding and deprecation warning; restored visible runtime help explaining HTTP metadata versus kernel execution. Updated docs and tests. Re-ran all 22 Rust tests, eight provisioning tests, and isolated live CLI check; all passed. Not merged or installed.
+
+**2026-12-23T15:48:00Z**
+
+User approved merge and local release. Fast-forwarded main through 6e0e69e. Built optimized binary, confirmed bundled libzmq, packaged release, backed up old executable with cmp/hash verification to ~/.local/share/replmux-releases/backup-20261223-074712/replmux, and atomically replaced ~/.local/bin/replmux. Provisioned dedicated managed venv using existing Replmux base Python. Actual Pi repl-manage create and repl execution now work without overrides; smoke-test kernel deleted. Existing kernels left running. User will manually test. Release details in handoff.

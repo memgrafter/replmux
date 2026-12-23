@@ -1,12 +1,12 @@
 # Runtime setup and CLI clarification
 
-Status: Implemented and verified on `fix/runtime-setup`; not merged or installed.
+Status: Merged into main and released to `~/.local/bin/replmux` with user approval.
 
 ## Scope
 
 User approved a worktree fix after discussing the confusing HTTP-only runtime
 commands and optional local broker, then approved builds and verification.
-Installation and merging have not been done.
+User subsequently approved merging and overwriting the installed local binary.
 
 - `replmux setup [--base-python PATH] [--recreate]` embeds a portable Python
   provisioning helper and the worker in the binary.
@@ -55,5 +55,24 @@ Not tested: Linux/Windows, other Python versions, offline setup, or a platform
 matrix. Rust formatting check flags existing formatting outside this patch;
 unrelated code was not reformatted.
 
-No changes were merged, pushed, or installed. Existing untracked files in the
-main checkout belong to other work and were left alone.
+## Local release
+
+Merged through `6e0e69e` into main with a fast-forward. Built the optimized binary
+in `~/.worktrees/replmux-runtime-setup` and packaged with `scripts/release.sh --fast`
+(no second build/test pass). `otool -L` confirmed no dynamic libzmq dependency.
+Archive and checksum: `~/.local/share/replmux-releases/replmux-v0.1.0-aarch64-apple-darwin.tar.gz{,.sha256}`.
+
+Backed up the prior executable to
+`~/.local/share/replmux-releases/backup-20261223-074712/replmux`, verified with cmp
+and SHA-256, then atomically replaced `~/.local/bin/replmux`. Verified installed
+bytes against the release build.
+
+Ran `replmux setup --base-python ~/.local/share/replmux-venv/bin/python`, creating
+`~/.local/share/replmux/environments/python-_zyhoyzi/bin/python` with pyzmq 27.1.0.
+The selected base Python was the existing dedicated Replmux interpreter, not a
+project venv. No existing kernels or broker were restarted.
+
+Verified through the actual Pi repl-manage/repl tools: create without overrides,
+execute code, print managed interpreter and pyzmq version, then delete the smoke
+test kernel. User will manually test next. No push was done. Existing untracked
+files in the main checkout belong to other work and were left alone.
