@@ -22,3 +22,7 @@ Implemented explicit venv setup with pinned pyzmq, atomic default selection, loc
 **2026-12-23T15:30:55Z**
 
 User approved builds. All 22 Rust tests and eight mocked provisioning tests pass. Added and passed an opt-in live CLI test: actual pinned-wheel installation in isolated HOME, idempotent setup, recreation preserving a running worker, local/socket/auto state sharing, broker-created managed worker, override, broken-default list/delete, runtime warning/help, and no services. Fixed existing kernelspec fixture hardcoding missing tests/.venv. No installation, merge, push, or changes to existing kernels/broker. Platform verification: macOS arm64 only.
+
+**2026-12-23T15:37:01Z**
+
+User correction: HTTP remains supported. Removed runtime hiding and deprecation warning; restored visible runtime help explaining HTTP metadata versus kernel execution. Updated docs and tests. Re-ran all 22 Rust tests, eight provisioning tests, and isolated live CLI check; all passed. Not merged or installed.

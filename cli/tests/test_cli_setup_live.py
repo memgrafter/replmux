@@ -38,9 +38,13 @@ class LiveSetupTests(unittest.TestCase):
             try:
                 help_text = cli("--help").stdout
                 self.assertIn("setup", help_text)
-                self.assertNotIn("\n  runtime ", help_text)
+                self.assertIn("\n  runtime ", help_text)
+                runtime_help = cli("runtime", "--help").stdout
+                self.assertIn("HTTP API", runtime_help)
+                self.assertIn("does not launch kernels", runtime_help)
                 metadata = cli("--api-url", "http://127.0.0.1:1", "runtime", "list", ok=False)
-                self.assertIn("deprecated HTTP metadata CRUD", metadata.stderr)
+                self.assertIn("HTTP request failed", metadata.stderr)
+                self.assertNotIn("deprecated", metadata.stderr)
                 cli("setup", "--base-python", base)
                 root = home / ".local/share/replmux"
                 marker = root / "default-python"

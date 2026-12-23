@@ -22,7 +22,8 @@ without changing environments used by running kernels.
 
 Kernel commands work in the CLI process without a broker. `--transport local`
 always uses that path; `--transport auto` uses the optional broker when available.
-The deprecated `runtime` commands only manage HTTP metadata, not running kernels.
+The supported `runtime` commands manage HTTP metadata through a separate service;
+they do not launch kernels.
 
 ### Claude Code and Codex
 

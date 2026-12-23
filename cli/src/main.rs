@@ -18,7 +18,7 @@ use serde_json::json;
 #[command(
     name = "replmux",
     version,
-    about = "Manage persistent local kernels, directly or through an optional broker"
+    about = "Manage persistent kernels and HTTP runtime metadata"
 )]
 struct Cli {
     #[arg(
@@ -62,10 +62,9 @@ enum Command {
         #[arg(long)]
         recreate: bool,
     },
-    /// Deprecated: HTTP metadata CRUD only; does not launch kernels.
+    /// Manage runtime metadata through the HTTP API (does not launch kernels).
     #[command(
-        hide = true,
-        long_about = "Deprecated HTTP metadata CRUD. Requires the separate metadata API; does not launch kernels or use --transport. Use replmux kernel for local or broker-backed REPLs. --python configures kernel execution, not these metadata records."
+        long_about = "Manage runtime metadata through the HTTP API. Requires the separate metadata service; does not launch kernels or use --transport. Use replmux kernel for local or broker-backed REPLs. --python configures kernel execution, not these metadata records."
     )]
     Runtime {
         #[command(subcommand)]
@@ -256,9 +255,6 @@ fn run() -> Result<(), Box<dyn Error>> {
             Ok(())
         }
         Command::Runtime { command } => {
-            eprintln!(
-                "warning: runtime is deprecated HTTP metadata CRUD, not kernel execution; use replmux kernel for local or broker-backed REPLs"
-            );
             let client = ApiClient::new(&cli.api_url)?;
             run_runtime(&client, command, cli.json)
         }
@@ -643,11 +639,11 @@ mod tests {
     }
 
     #[test]
-    fn legacy_metadata_commands_still_parse_but_are_hidden() {
+    fn http_metadata_commands_remain_visible_and_supported() {
         let cli = Cli::try_parse_from(["replmux", "runtime", "create", "legacy"]).unwrap();
         assert!(matches!(cli.command, Command::Runtime { .. }));
         let command = Cli::command();
-        assert!(command.find_subcommand("runtime").unwrap().is_hide_set());
+        assert!(!command.find_subcommand("runtime").unwrap().is_hide_set());
         assert!(command.find_subcommand("setup").is_some());
     }
 }

@@ -42,7 +42,7 @@ collaboration.
    `--base-python <path>` to select Python or `--recreate` to repair into a new
    environment without modifying existing ones. No service is installed or
    started. Kernel commands work without a broker; `replmux serve` is optional.
-   Deprecated `runtime` commands are HTTP metadata CRUD, not kernel execution.
+   Supported `runtime` commands are HTTP metadata CRUD, not kernel execution.
 
 ## Build & CI scripts (`scripts/`)
 

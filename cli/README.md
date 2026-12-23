@@ -30,15 +30,15 @@ Setup never installs or starts a service. `scripts/setup-runtime.sh` is a wrappe
 for this command. Restart an existing broker after upgrading its binary; explicit
 interpreter overrides in its service configuration still take precedence.
 
-## Deprecated HTTP metadata commands
+## HTTP runtime metadata commands
 
 These commands only manage records in the separate `service/` HTTP API. They do
-not launch kernels, provision Python, or use the local/broker transport. They are
-hidden from top-level help and print a deprecation warning. Use `kernel` commands
+not launch kernels, provision Python, or use the local/broker transport. HTTP
+metadata management remains supported and visible in help. Use `kernel` commands
 for REPL work. Global kernel flags such as `--python` do not apply to metadata
 CRUD; `--executable` only stores a value in the metadata record.
 
-Legacy commands:
+Commands:
 
 ```bash
 replmux runtime create analysis
@@ -165,7 +165,7 @@ replmux serve                          # explicit persistent broker
 
 The broker socket is created with mode `0600`, stale sockets are replaced on startup, and requests use bounded 300-second I/O timeouts.
 
-Only the deprecated HTTP metadata commands use the API URL (default `http://127.0.0.1:8000`). The optional Unix-socket broker does not serve that API. Override the metadata URL with either:
+Only the HTTP runtime metadata commands use the API URL (default `http://127.0.0.1:8000`). The optional Unix-socket broker does not serve that API. Override the metadata URL with either:
 
 ```bash
 replmux --api-url http://server:8000 runtime list

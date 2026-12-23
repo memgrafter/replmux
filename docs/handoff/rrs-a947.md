@@ -21,8 +21,10 @@ Installation and merging have not been done.
   compatibility. Once a managed marker exists, broken paths do not fall back.
 - Interpreter validation is delayed until minimal-worker creation so a broken
   default cannot prevent list/delete or standard kernelspec operations.
-- HTTP-only `runtime` commands remain compatible but are hidden and warn about
-  deprecation. Local/broker dispatch is unchanged; no persistence work added.
+- HTTP-only `runtime` commands remain visible and supported, with help explaining
+  that they manage metadata rather than launch kernels. User corrected the earlier
+  proposal to hide/deprecate HTTP; those changes were removed before rollout.
+  Local/broker dispatch is unchanged; no persistence work added.
 
 ## Verification
 
@@ -41,7 +43,7 @@ isolated temporary HOME. Checked default setup and idempotence, recreation
 without interrupting an existing kernel or deleting its interpreter, persistent
 state through local/socket/auto transports, managed worker launch through the
 broker, explicit interpreter override, broken default errors without blocking
-list/delete, deprecated runtime warning, hidden top-level runtime help, and no
+list/delete, visible runtime help with no deprecation warning, and no
 service installation. The fixture cleaned up its kernels and broker.
 
 Commands:
