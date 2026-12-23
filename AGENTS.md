@@ -35,12 +35,14 @@ collaboration.
 1. **Build the binary** — `scripts/release.sh` produces a `dist/` archive containing
    the `replmux` binary (or `cargo build --release` in `cli/`).
 2. **Put `replmux` on PATH** — e.g. `~/.local/bin/`.
-3. **Provision the runtime** — `scripts/setup-runtime.sh` (after the binary exists):
-   creates a dedicated `~/.venvs/replmux` with `pyzmq` for the minimal kernel
-   worker, stages the kernel script, and installs the broker as a user systemd
-   service. On a host where `pip`/`ensurepip` are unavailable it relocates a
-   manylinux pyzmq wheel from the club-3090 venv (see the script header). The Rust
-   binary bundles its own libzmq.
+3. **Provision the runtime** — `replmux setup` (after the binary exists):
+   creates a dedicated versioned venv under `~/.local/share/replmux/environments/`
+   using Python's venv module, installs pinned pyzmq, and stages the worker.
+   Requires Python with venv/pip support and package-index access. Use
+   `--base-python <path>` to select Python or `--recreate` to repair into a new
+   environment without modifying existing ones. No service is installed or
+   started. Kernel commands work without a broker; `replmux serve` is optional.
+   Deprecated `runtime` commands are HTTP metadata CRUD, not kernel execution.
 
 ## Build & CI scripts (`scripts/`)
 
@@ -48,7 +50,7 @@ collaboration.
 - `build-and-test.sh` — CI-style check: host release build + `cargo test`, or with `--target <triple>` a cross build, test compilation, and static-binary verification; `--vm <name>` pushes the binary into a running sandmux VM for a live smoke test.
 - `lib-cross.sh` — shared cross-compilation support (sourced by the two scripts above): clang/lld plus a downloaded Alpine musl sysroot for `*-unknown-linux-musl` targets.
 - `audit-rust-deps.sh` — supply-chain audit: installs missing `cargo-audit`/`cargo-deny`/`cargo-vet` once, writes their policy files, and runs all checks even if one fails.
-- `setup-runtime.sh` — runtime provisioning, run after the binary exists: creates a dedicated `~/.venvs/replmux` with `pyzmq`, copies the minimal kernel worker to `~/.local/share/replmux/`, and installs/enables the `replmux` broker as a user systemd service (`replmux.service`, restart-on-failure). Idempotent; installs nothing else.
+- `setup-runtime.sh` — wrapper for `replmux setup`; provisions only the default Python environment and worker. No broker or system service installation.
 
 ## Ready kernel choices
 

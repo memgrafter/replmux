@@ -29,7 +29,7 @@ const EXECUTION_TIMEOUT: Duration = DEFAULT_OPERATION_TIMEOUT;
 #[derive(Debug, Clone)]
 pub struct KernelManager {
     directory: PathBuf,
-    python: PathBuf,
+    python: Option<PathBuf>,
     kernel_script: PathBuf,
 }
 
@@ -82,9 +82,7 @@ impl KernelManager {
         kernel_script: Option<PathBuf>,
     ) -> Result<Self, String> {
         let directory = directory.unwrap_or_else(default_kernel_directory);
-        let python = python
-            .or_else(|| env::var_os("REPLMUX_PYTHON").map(PathBuf::from))
-            .unwrap_or_else(|| PathBuf::from("python3"));
+        let python = python.or_else(|| env::var_os("REPLMUX_PYTHON").map(PathBuf::from));
         let kernel_script = kernel_script
             .or_else(|| env::var_os("REPLMUX_KERNEL_SCRIPT").map(PathBuf::from))
             .unwrap_or_else(default_kernel_script);
@@ -118,12 +116,13 @@ impl KernelManager {
             ));
         }
 
+        let python = self.python.clone().map(Ok).unwrap_or_else(default_python)?;
         self.clear_interrupt_metadata(name)?;
         let stderr_path = self.stderr_path(name);
         let stderr_file = fs::File::create(&stderr_path).map_err(|error| {
             format!("cannot create {}: {error}", stderr_path.display())
         })?;
-        let mut child = Command::new(&self.python)
+        let mut child = Command::new(&python)
             .arg(&self.kernel_script)
             .env("KERNEL_CONNECTION_FILE", &connection_path)
             .stdin(Stdio::null())
@@ -134,7 +133,7 @@ impl KernelManager {
                 let _ = fs::remove_file(&stderr_path);
                 format!(
                     "failed to start kernel with {}: {error}",
-                    self.python.display()
+                    python.display()
                 )
             })?;
         let pid = child.id();
@@ -149,7 +148,7 @@ impl KernelManager {
                 let detail = read_startup_stderr(&stderr_path);
                 self.remove_artifacts(name);
                 return Err(format!(
-                    "kernel '{name}' exited during startup with {status}{detail}"
+                    "kernel '{name}' exited during startup with {status}{detail}\nRun replmux setup for the managed Python worker, or select a Python with pyzmq using --python."
                 ));
             }
             thread::sleep(POLL_INTERVAL);
@@ -468,7 +467,40 @@ impl KernelManager {
     }
 }
 
+pub fn runtime_directory() -> PathBuf {
+    env::var_os("HOME")
+        .or_else(|| env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
+        .unwrap_or_else(env::temp_dir)
+        .join(".local/share/replmux")
+}
+
+fn default_python() -> Result<PathBuf, String> {
+    managed_python(&runtime_directory())
+}
+
+fn managed_python(directory: &Path) -> Result<PathBuf, String> {
+    let marker = directory.join("default-python");
+    if marker.exists() {
+        let path = fs::read_to_string(&marker)
+            .map_err(|error| format!("cannot read {}: {error}", marker.display()))?;
+        let python = PathBuf::from(path.trim());
+        if path.trim().is_empty() || !python.is_file() {
+            return Err(format!(
+                "managed Python is missing: {}; run replmux setup --recreate",
+                python.display()
+            ));
+        }
+        return Ok(python);
+    }
+    Ok(PathBuf::from("python3"))
+}
+
 fn default_kernel_script() -> PathBuf {
+    let managed = runtime_directory().join("python_minimal_kernel.py");
+    if managed.is_file() {
+        return managed;
+    }
     let filename = "python_minimal_kernel.py";
     if let Ok(current_directory) = env::current_dir() {
         let candidate = current_directory.join(filename);
@@ -787,6 +819,33 @@ fn execute_socket(socket_path: &Path, code: &str) -> Result<ReplResponse, String
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn selects_managed_python_and_rejects_missing_interpreters() {
+        let directory = env::temp_dir().join(format!("replmux-default-{}", std::process::id()));
+        fs::create_dir_all(&directory).unwrap();
+        assert_eq!(managed_python(&directory).unwrap(), PathBuf::from("python3"));
+        let python = env::current_exe().unwrap();
+        fs::write(
+            directory.join("default-python"),
+            python.to_string_lossy().as_bytes(),
+        )
+        .unwrap();
+        assert_eq!(managed_python(&directory).unwrap(), python);
+        fs::write(directory.join("default-python"), "").unwrap();
+        assert!(
+            managed_python(&directory)
+                .unwrap_err()
+                .contains("setup --recreate")
+        );
+        fs::write(
+            directory.join("default-python"),
+            directory.join("missing").to_string_lossy().as_bytes(),
+        )
+        .unwrap();
+        assert!(managed_python(&directory).is_err());
+        fs::remove_dir_all(directory).unwrap();
+    }
 
     #[test]
     fn validates_safe_kernel_names() {

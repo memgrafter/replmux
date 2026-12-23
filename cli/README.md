@@ -1,8 +1,44 @@
 # Replmux Rust CLI
 
-The CLI manages runtime metadata through `service/` and provides local kernel lifecycle and persistent REPL execution.
+The CLI provides kernel lifecycle and persistent REPL execution. The same kernel
+operations run directly in the CLI process or through an optional Unix-socket
+broker. No HTTP service is required.
 
-## Runtime commands
+## Default Python setup
+
+```bash
+replmux setup
+replmux setup --base-python /path/to/python
+replmux setup --recreate              # new environment; leave existing ones alone
+```
+
+Setup uses the selected Python's `venv` module and pip to install a pinned pyzmq
+wheel. It needs Python with venv/pip support and package-index access; no Python
+executable is bundled. Provisioning is locked against concurrent setup and the
+new interpreter is selected only after its dependency check passes. Failed setup
+leaves its unpublished environment for inspection. A stale setup lock requires
+manual inspection before removal.
+
+Files live under `~/.local/share/replmux/`: `default-python` selects a versioned
+venv in `environments/`, alongside the managed worker script. Venvs depend on
+their base Python. After removing/upgrading that Python, use `--recreate` to repair
+setup without modifying environments used by live kernels. Explicit `--python`
+or `REPLMUX_PYTHON` still takes precedence. Before setup, PATH `python3` remains a
+legacy fallback and must already have pyzmq. Standard kernelspecs are unchanged.
+
+Setup never installs or starts a service. `scripts/setup-runtime.sh` is a wrapper
+for this command. Restart an existing broker after upgrading its binary; explicit
+interpreter overrides in its service configuration still take precedence.
+
+## Deprecated HTTP metadata commands
+
+These commands only manage records in the separate `service/` HTTP API. They do
+not launch kernels, provision Python, or use the local/broker transport. They are
+hidden from top-level help and print a deprecation warning. Use `kernel` commands
+for REPL work. Global kernel flags such as `--python` do not apply to metadata
+CRUD; `--executable` only stores a value in the metadata record.
+
+Legacy commands:
 
 ```bash
 replmux runtime create analysis
@@ -82,7 +118,7 @@ Kernel configuration can be supplied globally or through environment variables:
 --broker-socket    REPLMUX_BROKER_SOCKET
 ```
 
-The defaults are `~/.jupyter-repl/kernels`, `python3`, `python_minimal_kernel.py`, and the short broker path `~/.replmux/b.sock`. Use `--json` for stable machine-readable lifecycle and execution responses.
+The defaults are `~/.jupyter-repl/kernels`, the setup-managed Python and worker (legacy PATH lookup before setup), and the short broker path `~/.replmux/b.sock`. Use `--json` for stable machine-readable lifecycle and execution responses.
 
 ### Claude Code MCP
 
@@ -129,7 +165,7 @@ replmux serve                          # explicit persistent broker
 
 The broker socket is created with mode `0600`, stale sockets are replaced on startup, and requests use bounded 300-second I/O timeouts.
 
-The default API URL is `http://127.0.0.1:8000`. Override it with either:
+Only the deprecated HTTP metadata commands use the API URL (default `http://127.0.0.1:8000`). The optional Unix-socket broker does not serve that API. Override the metadata URL with either:
 
 ```bash
 replmux --api-url http://server:8000 runtime list

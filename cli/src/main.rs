@@ -15,7 +15,11 @@ use serde::Serialize;
 use serde_json::json;
 
 #[derive(Debug, Parser)]
-#[command(name = "replmux", version, about = "Manage Replmux runtimes over HTTP")]
+#[command(
+    name = "replmux",
+    version,
+    about = "Manage persistent local kernels, directly or through an optional broker"
+)]
 struct Cli {
     #[arg(
         long,
@@ -49,15 +53,31 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
+    /// Provision the default Python worker (no broker or service installation).
+    Setup {
+        /// Base Python with venv and pip support.
+        #[arg(long, default_value = "python3")]
+        base_python: PathBuf,
+        /// Create a new environment without changing the old one.
+        #[arg(long)]
+        recreate: bool,
+    },
+    /// Deprecated: HTTP metadata CRUD only; does not launch kernels.
+    #[command(
+        hide = true,
+        long_about = "Deprecated HTTP metadata CRUD. Requires the separate metadata API; does not launch kernels or use --transport. Use replmux kernel for local or broker-backed REPLs. --python configures kernel execution, not these metadata records."
+    )]
     Runtime {
         #[command(subcommand)]
         command: RuntimeCommand,
     },
+    /// Manage kernels using the same operations locally or through the broker.
     Kernel {
         #[command(subcommand)]
         command: KernelCommand,
     },
     Mcp,
+    /// Run the optional Unix-socket broker (not the HTTP metadata API).
     Serve,
     #[command(hide = true)]
     Create {
@@ -214,7 +234,31 @@ fn main() {
 fn run() -> Result<(), Box<dyn Error>> {
     let cli = Cli::parse();
     match cli.command {
+        Command::Setup {
+            base_python,
+            recreate,
+        } => {
+            let mut command = std::process::Command::new(&base_python);
+            command
+                .arg("-c")
+                .arg(include_str!("../assets/setup_runtime.py"))
+                .arg(replmux_runtime_cli::kernel::runtime_directory())
+                .arg(include_str!("../assets/python_minimal_kernel.py"));
+            if recreate {
+                command.arg("--recreate");
+            }
+            let status = command.status()?;
+            if !status.success() {
+                return Err(
+                    "setup failed; use a Python with venv and pip support via --base-python".into(),
+                );
+            }
+            Ok(())
+        }
         Command::Runtime { command } => {
+            eprintln!(
+                "warning: runtime is deprecated HTTP metadata CRUD, not kernel execution; use replmux kernel for local or broker-backed REPLs"
+            );
             let client = ApiClient::new(&cli.api_url)?;
             run_runtime(&client, command, cli.json)
         }
@@ -578,4 +622,32 @@ fn print_runtime(runtime: &Runtime, json_output: bool) -> Result<(), serde_json:
 fn print_json<T: Serialize>(value: &T) -> Result<(), serde_json::Error> {
     println!("{}", serde_json::to_string_pretty(value)?);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::CommandFactory;
+
+    #[test]
+    fn setup_has_explicit_base_python_and_recreation_options() {
+        let cli = Cli::try_parse_from([
+            "replmux", "setup", "--base-python", "/opt/python", "--recreate",
+        ])
+        .unwrap();
+        assert!(matches!(
+            cli.command,
+            Command::Setup { base_python, recreate: true }
+                if base_python == PathBuf::from("/opt/python")
+        ));
+    }
+
+    #[test]
+    fn legacy_metadata_commands_still_parse_but_are_hidden() {
+        let cli = Cli::try_parse_from(["replmux", "runtime", "create", "legacy"]).unwrap();
+        assert!(matches!(cli.command, Command::Runtime { .. }));
+        let command = Cli::command();
+        assert!(command.find_subcommand("runtime").unwrap().is_hide_set());
+        assert!(command.find_subcommand("setup").is_some());
+    }
 }

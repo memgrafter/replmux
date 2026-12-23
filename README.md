@@ -7,11 +7,22 @@ results survive across turns and can be shared intentionally between agents.
 That makes computation a workspace rather than a disposable command:
 
 ```sh
+replmux setup                         # once: create the default Python environment
 replmux kernel create analysis
 replmux kernel exec analysis 'values = [3, 5, 8]'
 replmux kernel exec analysis 'sum(values)'
 # 16
 ```
+
+`setup` requires an installed Python with `venv` and pip support and network
+access to install a pinned `pyzmq` wheel. It installs no broker or system service.
+Use `replmux setup --base-python /path/to/python` to choose the base interpreter.
+The venv depends on that interpreter; repair it with `replmux setup --recreate`
+without changing environments used by running kernels.
+
+Kernel commands work in the CLI process without a broker. `--transport local`
+always uses that path; `--transport auto` uses the optional broker when available.
+The deprecated `runtime` commands only manage HTTP metadata, not running kernels.
 
 ### Claude Code and Codex
 
